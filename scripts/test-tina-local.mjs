@@ -19,8 +19,8 @@ const bodyOf = text => text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '')
 for (const path of files) {
   const file = join(root, path)
   const original = readFileSync(file, 'utf8')
+  const data = await load(path)
   try {
-    const data = await load(path)
     assert(data.title && data.date, 'Missing title/date: ' + path)
     assert.equal(data.body.trim(), bodyOf(original).trim(), 'Markdown query changed: ' + path)
     const params = Object.fromEntries(Object.entries(data).filter(([,value])=>value!==null))
@@ -35,7 +35,15 @@ for (const path of files) {
     }
     console.log('Roundtrip passed:', path)
   } finally {
-    writeFileSync(file, original)
+    // Restore the live Tina database too: --noWatch does not reindex disk writes.
+    try {
+      const params = Object.fromEntries(Object.entries(data).filter(([,value])=>value!==null))
+      await query('mutation($path:String!,$params:ArticleMutation!){updateArticle(relativePath:$path,params:$params){title}}', {path,params})
+      const restored = await load(path)
+      assert.deepEqual(restored, data, 'Tina local index was not restored: ' + path)
+    } finally {
+      writeFileSync(file, original)
+    }
   }
 }
 console.log('Verified query and isolated save for', files.length, 'articles')

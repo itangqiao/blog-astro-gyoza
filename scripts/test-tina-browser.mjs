@@ -1,14 +1,26 @@
 import assert from 'node:assert/strict'
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE)
 const browser = await chromium.launch({headless:true})
+const page = await browser.newPage({viewport:{width:1440,height:1000}})
 try {
-  const page = await browser.newPage({viewport:{width:1440,height:1000}})
   page.on('pageerror', error => console.log('Browser error:', error.message))
   const responses = []
+  page.on('console', message => { if (message.type()==='error' || message.type()==='warning') console.log('Browser console:', message.type(), message.text().slice(0,1500)) })
+  page.on('requestfailed', request => console.log('Request failed:', request.url().split('?')[0], request.failure()?.errorText))
+  page.on('framenavigated', frame => console.log('Frame navigated:', frame.url()))
+  const article = await page.request.get('http://localhost:4321/posts/blog/blog-construction')
+  assert.equal(article.status(),200,'Real article HTTP status')
+  const html = await article.text()
+  console.log('Article contains island markers:', html.includes('data-tina-island'), 'article-body:', html.includes('article-body'), 'article-title:', html.includes('article-title'))
+  assert(html.includes('data-tina-island') && html.includes('article-body') && html.includes('article-title'), 'Article missing TinaIsland markers')
   page.on('response', response => {
-    if (response.url().includes('/tina-island/article-')) responses.push({url:response.url(),status:response.status()})
+    const url=response.url()
+    if (url.includes('/tina-island/article-')) responses.push({url,status:response.status()})
+    if (url.includes('localhost:4321') || url.includes('localhost:4001')) console.log('HTTP:',response.status(),response.request().method(),url.split('?')[0])
   })
-  await page.goto('http://localhost:4321/admin/index.html#/~/posts/blog/blog-construction', {waitUntil:'domcontentloaded'})
+  const admin = await page.goto('http://localhost:4321/admin/index.html#/~/posts/blog/blog-construction', {waitUntil:'domcontentloaded'})
+  assert.equal(admin?.status(),200,'CMS HTTP status')
+  console.log('Admin URL:',page.url())
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('input')).some(input=>input.value==='博客建设中'), undefined, {timeout:90000})
   const field = page.locator('input[value="博客建设中"]')
   await field.fill('CMS 验收：临时标题')
@@ -26,4 +38,11 @@ try {
   assert(responses.some(x=>x.status===200&&x.url.includes('article-body')))
   await page.screenshot({path:'tina-editor.png'})
   console.log('Real Chromium form, unsaved title/body and image-width preview passed.')
+} catch (error) {
+  console.log('Failed admin URL:',page.url())
+  console.log('Frames:',page.frames().map(frame=>frame.url()))
+  console.log('Admin visible text:',(await page.locator('body').innerText({timeout:5000}).catch(()=>'' )).slice(0,4000))
+  console.log('Admin input values:',await page.locator('input').evaluateAll(elements=>elements.map(el=>({type:el.type,value:el.value,placeholder:el.placeholder})).filter(el=>el.type!=='password')).catch(()=>[]))
+  await page.screenshot({path:'tina-editor-failed.png'}).catch(()=>{})
+  throw error
 } finally { await browser.close() }
