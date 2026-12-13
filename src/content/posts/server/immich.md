@@ -5,7 +5,7 @@ categories:
 tags:
   - 群晖
   - 相册管理
-abbrlink: 16645
+abbrlink: '16645'
 date: 2023-12-03 00:00:00
 ---
 

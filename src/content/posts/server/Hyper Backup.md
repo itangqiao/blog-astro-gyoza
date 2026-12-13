@@ -1,6 +1,7 @@
 ---
 title: 如何删除 Hyper Backup 不需要的备份？
-categories: 群晖
+categories:
+  - 群晖
 tags:
   - 群晖
 date: 2025-04-15 19:30:00

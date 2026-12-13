@@ -1,7 +1,8 @@
 ---
 title: 如何拿回你的公网IP？
 tags: [服务器]
-categories: 服务器
+categories:
+  - 服务器
 date: 2024-12-21
 ---
 
