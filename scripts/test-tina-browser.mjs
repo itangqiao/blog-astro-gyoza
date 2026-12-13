@@ -34,12 +34,19 @@ try {
   assert(bodyField,'Markdown textarea missing')
   const original = await bodyField.inputValue()
   await bodyField.fill(original+'\n\n## CMS 预览测试\n\n![|300](https://example.com/test.png)\n\n||测试剧透||')
-  await iframe.getByRole('heading',{name:'CMS 预览测试',exact:true}).waitFor({timeout:30000})
+  // The existing rehype plugin adds a link with aria-label="Heading Anchor".
+  // Match the H2 text without dropping the semantic or visibility assertion.
+  const liveHeading = iframe.locator('h2').filter({hasText:'CMS 预览测试'})
+  await liveHeading.waitFor({timeout:30000})
+  assert.equal((await liveHeading.textContent()).trim(), 'CMS 预览测试')
+  await liveHeading.locator('a.heading-anchor').waitFor({state:'attached'})
   await iframe.locator('img[width="300"][src="https://example.com/test.png"]').waitFor({timeout:15000})
+  await iframe.locator('.spoiler').filter({hasText:'测试剧透'}).waitFor({timeout:15000})
+  await liveHeading.scrollIntoViewIfNeeded()
   assert(responses.some(x=>x.status===200&&x.url.includes('article-title')))
   assert(responses.some(x=>x.status===200&&x.url.includes('article-body')))
   await page.screenshot({path:'tina-editor.png'})
-  console.log('Real Chromium form, unsaved title/body and image-width preview passed.')
+  console.log('Real Chromium form, unsaved title/body, heading anchor, image-width and spoiler preview passed.')
 } catch (error) {
   console.log('Failed admin URL:',page.url())
   console.log('Frames:',page.frames().map(frame=>frame.url()))
