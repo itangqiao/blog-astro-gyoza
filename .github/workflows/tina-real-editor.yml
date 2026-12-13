@@ -1,0 +1,54 @@
+name: Tina real article editor
+on:
+  push:
+    branches: [fix/tina-real-post-editor]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install exact dependencies
+        run: |
+          npm install --global pnpm@10.28.0
+          pnpm install --frozen-lockfile
+          pnpm rebuild better-sqlite3
+      - name: Run real local Tina API and Astro
+        run: |
+          pnpm exec tinacms dev --noWatch -c "astro dev --host localhost" > /tmp/tina-dev.log 2>&1 &
+          for i in $(seq 1 120); do
+            if curl -fsS http://localhost:4321/admin/index.html >/dev/null && curl -fsS -X POST -H 'Content-Type: application/json' -d '{"query":"{__typename}"}' http://localhost:4001/graphql >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:4321/admin/index.html >/dev/null
+          test -s tina/tina-lock.json
+      - name: Verify all real articles and isolated save roundtrip
+        run: |
+          node scripts/test-tina-local.mjs
+          git diff --exit-code -- src/content/posts content/posts
+          pnpm exec astro check
+      - name: Verify actual Chromium editor
+        run: |
+          npm install --prefix /tmp/tina-browser --no-save playwright@1.51.1
+          /tmp/tina-browser/node_modules/.bin/playwright install --with-deps chromium
+          PLAYWRIGHT_MODULE=/tmp/tina-browser/node_modules/playwright/index.mjs node scripts/test-tina-browser.mjs
+      - name: Export generated schema lockfile
+        run: |
+          sha256sum tina/tina-lock.json
+          node -e 'const s=require("fs").readFileSync("tina/tina-lock.json","utf8"); for(const line of s.split("\\n")) console.log("SCHEMA_LOCK:"+line)'
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tina-editor-evidence
+          path: |
+            tina-editor.png
+            /tmp/tina-dev.log
+            tina/tina-lock.json
