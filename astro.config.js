@@ -1,4 +1,5 @@
 import { defineConfig } from 'astro/config'
+import vercel from '@astrojs/vercel'
 import { remarkReadingTime } from './src/plugins/remarkReadingTime'
 import { rehypeCodeBlock } from './src/plugins/rehypeCodeBlock'
 import { rehypeTableBlock } from './src/plugins/rehypeTableBlock'
@@ -22,6 +23,8 @@ import rehypeCustomImageWidth from './src/plugins/rehypeCustomImageWidth' // 引
 // https://astro.build/config
 export default defineConfig({
   site: site.url,
+  output: 'static',
+  adapter: vercel(),
   integrations: [
     tailwind(),
     react(),

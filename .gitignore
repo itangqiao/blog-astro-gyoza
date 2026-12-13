@@ -27,3 +27,4 @@ pnpm-debug.log*
 .obsidian/
 node_modules
 tina/__generated__
+.vercel/

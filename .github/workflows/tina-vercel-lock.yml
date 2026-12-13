@@ -1,0 +1,37 @@
+name: Tina Vercel lockfile bootstrap
+on:
+  push:
+    branches: [fix/tina-vercel-static]
+    paths: [package.json]
+permissions:
+  contents: write
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Resolve and verify lockfile without lifecycle scripts
+        run: |
+          npm install --global pnpm@10.28.0
+          pnpm view @astrojs/vercel@8.2.11 peerDependencies --json
+          pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
+          pnpm install --lockfile-only --ignore-scripts --frozen-lockfile
+          git diff --stat
+          git diff --exit-code -- package.json
+      - name: Publish only the generated lockfile to the repair branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/fix/tina-vercel-static
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git add -- pnpm-lock.yaml
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'build: lock compatible Astro Vercel adapter'
+          git -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin HEAD:refs/heads/fix/tina-vercel-static
