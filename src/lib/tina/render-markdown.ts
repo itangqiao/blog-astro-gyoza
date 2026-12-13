@@ -34,11 +34,16 @@ function securePreview() {
 }
 let processor: ReturnType<typeof createMarkdownProcessor> | undefined
 export async function renderPreviewMarkdown(source: string) {
+  const started = performance.now()
+  console.info('[tina-preview] rendering Markdown')
   processor ??= createMarkdownProcessor({
     ...markdownOptions,
     remarkPlugins: [escapeRawHtml, ...markdownOptions.remarkPlugins.filter(plugin => plugin.name !== 'remarkReadingTime')],
     rehypePlugins: [...markdownOptions.rehypePlugins, securePreview],
   } as Parameters<typeof createMarkdownProcessor>[0])
-  const result = await (await processor).render(source)
+  const renderer = await processor
+  console.info('[tina-preview] processor ready', Math.round(performance.now() - started), 'ms')
+  const result = await renderer.render(source)
+  console.info('[tina-preview] Markdown rendered', Math.round(performance.now() - started), 'ms')
   return result.code
 }

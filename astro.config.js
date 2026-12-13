@@ -13,7 +13,7 @@ import swup from '@swup/astro'
 export default defineConfig({
   site: site.url,
   output: 'static',
-  adapter: vercel(),
+  adapter: vercel({ maxDuration: 60 }),
   integrations: [
     tailwind(),
     react(),

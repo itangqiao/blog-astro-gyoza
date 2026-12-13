@@ -1,7 +1,7 @@
 name: Tina real article editor
 on:
   push:
-    branches: [fix/tina-real-post-editor]
+    branches: [fix/tina-real-post-editor, fix/tina-production-timeout]
 permissions:
   contents: read
 jobs:
