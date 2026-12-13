@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -39,10 +39,15 @@ jobs:
           npm install --prefix /tmp/tina-browser --no-save playwright@1.51.1
           /tmp/tina-browser/node_modules/.bin/playwright install --with-deps chromium
           PLAYWRIGHT_MODULE=/tmp/tina-browser/node_modules/playwright/index.mjs node scripts/test-tina-browser.mjs
+      - name: Verify Vercel output with local content
+        run: |
+          pnpm exec astro build
+          pnpm exec pagefind --site .vercel/output/static
+          node scripts/verify-vercel-output.mjs
       - name: Export generated schema lockfile
         run: |
           sha256sum tina/tina-lock.json
-          python -c 'from pathlib import Path; print("SCHEMA_LOCK:" + Path("tina/tina-lock.json").read_text().replace(chr(10), ""))'
+          base64 -w 120 tina/tina-lock.json | sed 's/^/SCHEMA_LOCK:/'
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
