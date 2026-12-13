@@ -42,7 +42,7 @@ jobs:
       - name: Export generated schema lockfile
         run: |
           sha256sum tina/tina-lock.json
-          node -e 'const s=require("fs").readFileSync("tina/tina-lock.json","utf8"); for(const line of s.split("\\n")) console.log("SCHEMA_LOCK:"+line)'
+          python -c 'from pathlib import Path; print("SCHEMA_LOCK:" + Path("tina/tina-lock.json").read_text().replace(chr(10), ""))'
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
