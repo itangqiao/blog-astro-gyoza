@@ -1,0 +1,12 @@
+---
+import { tinaField } from '@tinacms/astro/tina-field'
+import MarkdownWrapper from '../MarkdownWrapper.astro'
+import { renderPreviewMarkdown } from '../../lib/tina/render-markdown'
+import type { ArticleQuery } from '../../../tina/__generated__/types'
+interface Props { data?: ArticleQuery['article'] | null }
+const { data } = Astro.props
+const html = data ? await renderPreviewMarkdown(data.body ?? '') : ''
+---
+{data && <div data-tina-field={tinaField(data, 'body')}>
+  <MarkdownWrapper><Fragment set:html={html} /></MarkdownWrapper>
+</div>}

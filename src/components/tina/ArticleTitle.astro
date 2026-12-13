@@ -1,0 +1,7 @@
+---
+import { tinaField } from '@tinacms/astro/tina-field'
+import type { ArticleQuery } from '../../../tina/__generated__/types'
+interface Props { data?: ArticleQuery['article'] | null }
+const { data } = Astro.props
+---
+{data && <h1 class="text-4xl font-bold text-center" data-tina-field={tinaField(data, 'title')}>{data.title}</h1>}

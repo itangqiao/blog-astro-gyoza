@@ -5,7 +5,7 @@ import { join } from 'node:path'
 const root = '.vercel/output'
 const staticDir = join(root, 'static')
 const files = readdirSync(staticDir, { recursive: true }).map(String)
-for (const path of ['index.html', 'admin/index.html', 'pagefind/pagefind.js', 'rss.xml', 'robots.txt', 'sitemap-index.xml', '404.html']) {
+for (const path of ['index.html', 'admin/index.html', 'admin/bridge.js', 'pagefind/pagefind.js', 'rss.xml', 'robots.txt', 'sitemap-index.xml', '404.html']) {
   assert(existsSync(join(staticDir, path)), `Missing static output: ${path}`)
 }
 for (const route of ['archives', 'tags', 'about', 'friends', 'knowledges', 'moments', 'tinacms-demo']) {
@@ -21,7 +21,10 @@ const posts = links.map(link => new URL(link).pathname).filter(path => path.star
 assert(posts.length > 0, 'RSS contains no published posts')
 for (const path of posts) {
   const relative = decodeURIComponent(path).replace(/^\//, '').replace(/\/$/, '')
-  assert(existsSync(join(staticDir, relative, 'index.html')) || existsSync(join(staticDir, relative + '.html')), `Missing published post: ${path}`)
+  const file = [join(staticDir, relative, 'index.html'), join(staticDir, relative + '.html')].find(existsSync)
+  assert(file, 'Missing published post: ' + path)
+  const html = readFileSync(file, 'utf8')
+  assert(html.includes('data-tina-island') && html.includes('/tina-island/article-body') && html.includes('/tina-island/article-title'), 'Missing CMS bindings: ' + path)
 }
 const config = JSON.parse(readFileSync(join(root, 'config.json'), 'utf8'))
 assert(config.version === 3, 'Vercel Build Output API v3 expected')

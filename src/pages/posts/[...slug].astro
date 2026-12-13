@@ -1,6 +1,9 @@
 ---
 import type { CollectionEntry } from 'astro:content'
 import type { GetStaticPaths } from 'astro'
+import TinaIsland from '@tinacms/astro/TinaIsland.astro'
+import { relativePostPath } from '@/lib/tina/file-path'
+import { islands } from '@/lib/tina/islands'
 import MarkdownLayout from '@/layouts/MarkdownLayout.astro'
 import { getSortedPosts } from '@/utils/content'
 import MarkdownWrapper from '@/components/MarkdownWrapper.astro'
@@ -39,6 +42,7 @@ const { current, prev, next } = Astro.props
 const { headings, Content, remarkPluginFrontmatter } = await current.render()
 
 const mdSlug = `/posts/${current.slug}`
+const tinaPath = relativePostPath(current.id, current.slug)
 
 const mdDescription = concat(current.data.category || '', current.data.tags.join(', '))
 
@@ -66,9 +70,9 @@ const lastMod = current.data.lastMod || current.data.date
   >
     <div>
       <header class="space-y-4">
-        <h1 class="text-4xl font-bold text-center">
-          {current.data.title}
-        </h1>
+        <TinaIsland name="article-title" wrapper={islands['article-title'].wrapper} params={{ path: tinaPath }}>
+          <h1 class="text-4xl font-bold text-center">{current.data.title}</h1>
+        </TinaIsland>
         <PostMetaInfo
           class="justify-center"
           date={current.data.date}
@@ -87,9 +91,11 @@ const lastMod = current.data.lastMod || current.data.date
       </header>
     </div>
     <div class="col-start-1 min-w-0">
-      <MarkdownWrapper>
-        <Content />
-      </MarkdownWrapper>
+      <TinaIsland name="article-body" wrapper={islands['article-body'].wrapper} params={{ path: tinaPath }} primary>
+        <MarkdownWrapper>
+          <Content />
+        </MarkdownWrapper>
+      </TinaIsland>
     </div>
     <div class="hidden lg:block" data-pagefind-ignore>
       <aside class="sticky top-20">
