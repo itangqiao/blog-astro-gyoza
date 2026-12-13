@@ -32,7 +32,8 @@ jobs:
       - name: Export generated schema lockfile
         run: |
           sha256sum tina/tina-lock.json
-          base64 -w 120 tina/tina-lock.json | sed 's/^/SCHEMA_LOCK:/'
+          git hash-object tina/tina-lock.json
+          git diff --exit-code -- tina/tina-lock.json
       - name: Verify all real articles and isolated save roundtrip
         id: roundtrip
         run: |

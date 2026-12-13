@@ -21,6 +21,8 @@ try {
   const admin = await page.goto('http://localhost:4321/admin/index.html#/~/posts/blog/blog-construction', {waitUntil:'domcontentloaded'})
   assert.equal(admin?.status(),200,'CMS HTTP status')
   console.log('Admin URL:',page.url())
+  await page.getByRole('button', { name: 'Enter Edit Mode', exact: true }).click({timeout:30000})
+  console.log('Entered local edit mode through the real UI')
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('input')).some(input=>input.value==='博客建设中'), undefined, {timeout:90000})
   const field = page.locator('input[value="博客建设中"]')
   await field.fill('CMS 验收：临时标题')
