@@ -1,0 +1,10 @@
+export default function middleware(request) {
+  const url = new URL(request.url);
+  if (url.hostname !== 'itangqiao.top') return;
+  const target = 'https://itangqiao.com' + url.pathname + url.search;
+  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const t = esc(target);
+  const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>博客已搬到 itangqiao.com</title><link rel="canonical" href="${t}"><meta http-equiv="refresh" content="3;url=${t}"><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#f7f7f5;color:#222}.card{max-width:420px;margin:24px;padding:40px 36px;background:#fff;border:1px solid #e8e8e4;border-radius:16px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.06)}h1{font-size:20px;margin:0 0 12px}p{margin:0 0 8px;color:#555;line-height:1.7}.new{font-size:22px;font-weight:700;color:#111}.bar{height:6px;background:#ececea;border-radius:99px;overflow:hidden;margin:26px 0 18px}.bar i{display:block;height:100%;width:0;background:#4f6df5;border-radius:99px;animation:fill 2.5s linear forwards}@keyframes fill{to{width:100%}}a.btn{display:inline-block;padding:9px 22px;border-radius:99px;background:#111;color:#fff;text-decoration:none;font-size:14px}.hint{font-size:13px;color:#999;margin-top:14px}</style></head><body><div class="card"><h1>博客换域名啦</h1><p>旧地址 itangqiao.top 已搬到新家</p><p class="new">itangqiao.com</p><div class="bar"><i></i></div><a class="btn" href="${t}">立即前往</a><p class="hint">2.5 秒后自动跳转，记得更新书签</p></div><script>setTimeout(function(){location.replace(${JSON.stringify(target)}+location.hash)},2500)</script></body></html>`;
+  return new Response(html,{headers:{'content-type':'text/html;charset=UTF-8','cache-control':'no-store'}});
+}
+export const config = { matcher: '/:path*' };
